@@ -1,9 +1,9 @@
-name: Publish firmware release
+name: Publish CrowPanel 7 Port prerelease
 
 on:
   push:
     tags:
-      - "v*"
+      - "7port-v*"
 
 permissions:
   contents: write
@@ -16,32 +16,29 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Validate release version
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          grep -Fq "set(PROJECT_VER \"$VERSION\")" CMakeLists.txt
-          grep -Fq "#define SCOPEBUDDY_FIRMWARE_VERSION \"$VERSION\"" main/ui/ui_events.c
-          grep -Fq "\"version\": \"$VERSION\"" docs/manifest.json
-          grep -Fq "\"current\": \"$VERSION\"" docs/versions.json
-
-      - name: Build ScopeBuddy
-        run: /opt/esp/entrypoint.sh idf.py build
+      - name: Build CrowPanel 7 Port
+        run: /opt/esp/entrypoint.sh idf.py -B build-crowpanel7 -DIDF_TARGET=esp32s3 -DSDKCONFIG=sdkconfig.crowpanel7 -DSDKCONFIG_DEFAULTS=sdkconfig.crowpanel7.defaults build
 
       - name: Create release assets
         shell: bash
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
           mkdir -p release
-          /opt/esp/entrypoint.sh idf.py merge-bin -o "$GITHUB_WORKSPACE/release/scopebuddy-v$VERSION.bin" -f raw
+          /opt/esp/entrypoint.sh idf.py -B build-crowpanel7 merge-bin -o "$GITHUB_WORKSPACE/release/scopebuddy-7port-esp32s3.bin" -f raw
           cd release
-          sha256sum "scopebuddy-v$VERSION.bin" > "scopebuddy-v$VERSION.bin.sha256"
+          sha256sum scopebuddy-7port-esp32s3.bin > scopebuddy-7port-esp32s3.bin.sha256
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          prerelease: true
           generate_release_notes: true
           fail_on_unmatched_files: true
+          body: |
+            CrowPanel 7-inch ESP32-S3 port of ScopeBuddy by Johannes Börnsen.
+            Hardware validation is pending; this image is not for P4 or SPI CYDs.
+            See CROWPANEL7.md for wiring: CH1=GPIO38 / CH2=GPIO43 (TXD0).
+            Flash the merged image at offset 0x0. Corresponding source is included.
           files: |
-            release/scopebuddy-*.bin
-            release/scopebuddy-*.bin.sha256
+            release/scopebuddy-7port-*.bin
+            release/scopebuddy-7port-*.bin.sha256
+            CROWPANEL7.md

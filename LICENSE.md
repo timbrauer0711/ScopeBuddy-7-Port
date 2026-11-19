@@ -1,5 +1,10 @@
 # ScopeBuddy licensing
 
+The new CrowPanel 7 Port contributions (including `components/scope_board/`,
+the port build profiles and documentation) are offered under the same
+ScopeBuddy Community License 1.0 included below. Existing upstream copyright,
+attribution and third-party licensing boundaries remain unchanged.
+
 ScopeBuddy is **source-available**, but it is not Open Source as defined by the
 Open Source Initiative. In particular, commercial sales of ScopeBuddy devices
 and kits require a separate license.

@@ -1,4 +1,19 @@
-# ScopeBuddy
+# ScopeBuddy 7 Port
+
+This repository contains a CrowPanel **7-inch ESP32-S3** port of
+[ScopeBuddy by Johannes Börnsen](https://github.com/johannesboernsen/ScopeBuddy).
+See **[CrowPanel 7 build, wiring and validation instructions](CROWPANEL7.md)**.
+The port is under development; hardware validation is pending. It is not a
+universal CYD binary. All 15 lessons and the 800×480 interface are retained.
+
+**7-inch port outputs: CH1=GPIO38, CH2=GPIO43/TXD0, common GND.**
+The application serial console is disabled because TXD0 is used for CH2.
+GPIO47/48 belong to the display on this board. The original P4 web installer
+and the P4 wiring below do **not** apply to the 7-inch port.
+
+The following is the retained upstream documentation for the original P4 board.
+
+## Original ScopeBuddy
 
 ScopeBuddy turns an Elecrow CrowPanel Advanced 5-inch ESP32-P4 display into a
 hands-on oscilloscope trainer. It generates real 3.3 V digital signals, presents

@@ -159,6 +159,9 @@ static void encoder_read(lv_indev_drv_t *driver, lv_indev_data_t *data)
 
 esp_err_t encoder_input_init(void)
 {
+#if !CONFIG_SCOPE_ENCODER
+    return ESP_OK;
+#endif
     const gpio_config_t input_config = {
         .pin_bit_mask = (1ULL << ENCODER_GPIO_CLK) |
                         (1ULL << ENCODER_GPIO_DT) |

@@ -1,3 +1,4 @@
+#include "scope_board.h"
 #include "ui.h"
 #include "bsp_extra.h"
 #include "encoder_input.h"
@@ -15,7 +16,7 @@
 #include "freertos/task.h"
 #include <stdio.h>
 
-#define SCOPEBUDDY_FIRMWARE_VERSION "0.5.1"
+#define SCOPEBUDDY_FIRMWARE_VERSION SCOPE_VERSION
 #define UI_TAG "SCOPEBUDDY_UI"
 #define SETTINGS_NAMESPACE "scopebuddy"
 #define SETTINGS_KEY "ui_flags"
@@ -111,7 +112,12 @@ static bool measurement_revealed[SCOPEBUDDY_MAX_MEASUREMENTS];
 static bool setting_show_timer = true;
 static bool setting_reveal_values;
 static bool setting_scope_reset = true;
-static bool setting_encoder_enabled = true;
+static bool setting_encoder_enabled =
+#if CONFIG_SCOPE_ENCODER
+    true;
+#else
+    false;
+#endif
 static bool setting_confirm_home = true;
 static bool settings_loaded;
 static bool splash_active;
@@ -171,7 +177,12 @@ static void load_settings(void)
         setting_show_timer = (flags & SETTING_FLAG_TIMER) != 0;
         setting_reveal_values = (flags & SETTING_FLAG_VALUES) != 0;
         setting_scope_reset = (flags & SETTING_FLAG_SCOPE_RESET) != 0;
-        setting_encoder_enabled = (flags & SETTING_FLAG_ENCODER) != 0;
+        setting_encoder_enabled =
+#if CONFIG_SCOPE_ENCODER
+            (flags & SETTING_FLAG_ENCODER) != 0;
+#else
+            false;
+#endif
         setting_confirm_home = (flags & SETTING_FLAG_SKIP_CONFIRM) == 0;
         ESP_LOGI(UI_TAG, "Loaded settings flags: 0x%02x", flags);
     } else if (flags_err != ESP_ERR_NVS_NOT_FOUND) {
@@ -620,7 +631,7 @@ static void build_splash_screen(void)
     lv_obj_set_style_pad_all(background, 0, 0);
 
     lv_obj_t *title = lv_label_create(background);
-    lv_label_set_text(title, "ScopeBuddy");
+    lv_label_set_text(title, SCOPE_APP_NAME);
     lv_obj_set_style_text_font(title, &lv_font_montserrat_32, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xF4FAFF), 0);
     lv_obj_update_layout(background);
@@ -1214,7 +1225,7 @@ static void single_test_toggle_event(lv_event_t *event)
     log_operation_error(starting ? "Starting one-channel test" :
                                    "Stopping one-channel test", err);
     update_hardware_test_control(single_test_status_label, single_test_action_label,
-                                 single_test_running, "AKTIV - GPIO48 MESSEN", err);
+                                 single_test_running, "AKTIV - " SCOPE_CH1_NAME " MESSEN", err);
 }
 
 static void sync_test_toggle_event(lv_event_t *event)
@@ -1364,7 +1375,7 @@ static void build_start_screen(void)
     confirm_overlay = NULL;
     timer_label = NULL;
     page_default_focus = NULL;
-    lv_obj_t *brand_title = make_label(ui_Screen1, "ScopeBuddy", 67, 29,
+    lv_obj_t *brand_title = make_label(ui_Screen1, SCOPE_APP_NAME, 67, 29,
                                        &lv_font_montserrat_24, 0xF4FAFF);
 
     lv_obj_t *brand_logo = lv_img_create(ui_Screen1);
@@ -1410,11 +1421,11 @@ static void build_start_screen(void)
     }
     make_label(ui_Screen1, "CH1", 25, 438,
                &lv_font_montserrat_14, 0x2684FF);
-    make_label(ui_Screen1, "GPIO48", 62, 438,
+    make_label(ui_Screen1, SCOPE_CH1_NAME, 62, 438,
                &lv_font_montserrat_14, 0xDCE8F7);
     make_label(ui_Screen1, "CH2", 145, 438,
                &lv_font_montserrat_14, 0x2684FF);
-    make_label(ui_Screen1, "GPIO47", 182, 438,
+    make_label(ui_Screen1, SCOPE_CH2_NAME, 182, 438,
                &lv_font_montserrat_14, 0xDCE8F7);
     make_label(ui_Screen1, "GND", 265, 438,
                &lv_font_montserrat_14, 0x2684FF);
@@ -1465,7 +1476,7 @@ static void build_settings_screen(void)
     lv_obj_t *brand_logo = lv_img_create(ui_Screen1);
     lv_img_set_src(brand_logo, &ui_img_scopebuddy_logo);
     lv_obj_set_pos(brand_logo, 25, 18);
-    make_label(ui_Screen1, "ScopeBuddy", 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
+    make_label(ui_Screen1, SCOPE_APP_NAME, 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
     make_label(ui_Screen1, "EINSTELLUNGEN", 250, 32,
                &lv_font_montserrat_14, 0x2684FF);
 
@@ -1503,9 +1514,14 @@ static void build_settings_screen(void)
     make_setting_row(settings_panel, "AUTO-VORBEREITUNG",
                      "Gibt vor jeder Messaufgabe ein Referenzsignal für AUTO aus.",
                      116, setting_scope_reset, true, scope_reset_setting_event);
-    make_setting_row(settings_panel, "ENCODER AKTIVIEREN",
+    lv_obj_t *encoder_toggle = make_setting_row(settings_panel, "ENCODER AKTIVIEREN",
                      "Aktiviert Drehsteuerung und weiße Auswahlkontur.",
                      172, setting_encoder_enabled, true, encoder_setting_event);
+#if !CONFIG_SCOPE_ENCODER
+    lv_obj_add_state(encoder_toggle, LV_STATE_DISABLED);
+#else
+    (void)encoder_toggle;
+#endif
     make_setting_row(settings_panel, "ABBRUCH BESTÄTIGEN",
                      "Fragt vor der Rückkehr aus einer laufenden Messreihe nach.",
                      228, setting_confirm_home, false, confirm_home_setting_event);
@@ -1553,7 +1569,7 @@ static void build_diagnostics_screen(void)
     lv_obj_t *brand_logo = lv_img_create(ui_Screen1);
     lv_img_set_src(brand_logo, &ui_img_scopebuddy_logo);
     lv_obj_set_pos(brand_logo, 25, 18);
-    make_label(ui_Screen1, "ScopeBuddy", 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
+    make_label(ui_Screen1, SCOPE_APP_NAME, 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
     make_label(ui_Screen1, "DIAGNOSE", 250, 32,
                &lv_font_montserrat_14, 0x2684FF);
 
@@ -1595,10 +1611,10 @@ static void build_diagnostics_screen(void)
     lv_obj_set_style_text_line_space(software_keys, 4, 0);
     char software_text[256];
     snprintf(software_text, sizeof(software_text),
-             "%s\n%s %s\n%s\n%s\n%s\nGPIO48\nGPIO47\nGPIO%d\nGPIO%d\nGPIO%d\n3V3\nGND",
+             "%s\n%s %s\n%s\n%s\n%s\n" SCOPE_CH1_NAME "\n" SCOPE_CH2_NAME "\n%s\n%s\n%s\n3V3\nGND",
              SCOPEBUDDY_FIRMWARE_VERSION, app->date, app->time, app->idf_ver,
              CONFIG_IDF_TARGET, hardware_ready ? "bereit" : "nicht bereit",
-             ENCODER_GPIO_CLK, ENCODER_GPIO_DT, ENCODER_GPIO_SW);
+             SCOPE_ENCODER_CLK_NAME, SCOPE_ENCODER_DT_NAME, SCOPE_ENCODER_SW_NAME);
     lv_obj_t *software_values = make_label(software_card, software_text, 145, 62,
                                             &lv_font_montserrat_14, 0xDCE8F7);
     lv_obj_set_style_text_line_space(software_values, 4, 0);
@@ -1677,7 +1693,7 @@ static void build_hardware_tests_screen(void)
     lv_obj_t *brand_logo = lv_img_create(ui_Screen1);
     lv_img_set_src(brand_logo, &ui_img_scopebuddy_logo);
     lv_obj_set_pos(brand_logo, 25, 18);
-    make_label(ui_Screen1, "ScopeBuddy", 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
+    make_label(ui_Screen1, SCOPE_APP_NAME, 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
     make_label(ui_Screen1, "HARDWARETESTS", 250, 32,
                &lv_font_montserrat_14, 0x2684FF);
 
@@ -1687,16 +1703,16 @@ static void build_hardware_tests_screen(void)
     lv_obj_set_style_text_font(lv_obj_get_child(back_button, 0), &lv_font_montserrat_24, 0);
     lv_obj_t *single_action_button = make_hardware_test_card(
         25, "1-KANAL-TEST",
-        "CH1 / GPIO48\n"
+        "CH1 / " SCOPE_CH1_NAME "\n"
         "1 kHz, 50 % Tastgrad\n"
         "Pegel: ungefähr 0 bis 3,3 V\n"
         "Tastkopf gegen Board-GND anschließen.\n"
-        "Nach dem Stoppen ist GPIO48 dauerhaft LOW.",
+        "Nach dem Stoppen ist " SCOPE_CH1_NAME " dauerhaft LOW.",
         &single_test_status_label, &single_test_action_label, single_test_toggle_event);
     make_hardware_test_card(
         390, "2-KANAL-TEST",
-        "CH1 / GPIO48: 1 kHz, 50 % Tastgrad\n"
-        "CH2 / GPIO47: 1 kHz, 50 % Tastgrad\n"
+        "CH1 / " SCOPE_CH1_NAME ": 1 kHz, 50 % Tastgrad\n"
+        "CH2 / " SCOPE_CH2_NAME ": 1 kHz, 50 % Tastgrad\n"
         "Versatz CH1 zu CH2: 100 µs\n"
         "Beide Tastköpfe gegen denselben Board-GND anschließen.",
         &sync_test_status_label, &sync_test_action_label, sync_test_toggle_event);
@@ -1718,7 +1734,7 @@ static void build_scope_reset_screen(void)
     lv_obj_t *brand_logo = lv_img_create(ui_Screen1);
     lv_img_set_src(brand_logo, &ui_img_scopebuddy_logo);
     lv_obj_set_pos(brand_logo, 25, 18);
-    make_label(ui_Screen1, "ScopeBuddy", 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
+    make_label(ui_Screen1, SCOPE_APP_NAME, 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
 
     char heading[80];
     snprintf(heading, sizeof(heading), "AUFGABE %lu", (unsigned long)question_number);
@@ -1817,7 +1833,7 @@ static void build_question_screen(void)
     lv_obj_t *brand_logo = lv_img_create(ui_Screen1);
     lv_img_set_src(brand_logo, &ui_img_scopebuddy_logo);
     lv_obj_set_pos(brand_logo, 25, 18);
-    make_label(ui_Screen1, "ScopeBuddy", 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
+    make_label(ui_Screen1, SCOPE_APP_NAME, 67, 29, &lv_font_montserrat_24, 0xF4FAFF);
     make_label(ui_Screen1, heading, 250, 32, &lv_font_montserrat_14, 0x2684FF);
     int mode_x = setting_show_timer ? 400 : 460;
     int mode_width = setting_show_timer ? 210 : 240;
@@ -1943,12 +1959,12 @@ void WaveHardwareReady(bool ready)
 void LedOn(lv_event_t *e)
 {
     (void)e;
-    log_operation_error("Starting GPIO48 output", gpio_wave_start());
+    log_operation_error("Starting " SCOPE_CH1_NAME " output", gpio_wave_start());
 }
 void LedOff(lv_event_t *e)
 {
     (void)e;
-    log_operation_error("Stopping GPIO48 output", gpio_wave_stop());
+    log_operation_error("Stopping " SCOPE_CH1_NAME " output", gpio_wave_stop());
 }
 void WaveFrequencyChanged(lv_event_t *e) { (void)e; }
 void WaveDutyChanged(lv_event_t *e) { (void)e; }

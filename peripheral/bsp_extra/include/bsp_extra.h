@@ -35,8 +35,8 @@ typedef struct {
     uint32_t duration_us;
 } gpio_wave_segment_t;
 
-/* Single-channel sequences use GPIO48. Pair sequences use GPIO48 as channel 1
- * and GPIO47 as channel 2. Both pair timelines must have equal total duration. */
+/* Outputs use CONFIG_SCOPE_CH1_GPIO / CONFIG_SCOPE_CH2_GPIO.
+ * Both pair timelines must have equal total duration. */
 esp_err_t gpio_sequence_start(const gpio_wave_segment_t *segments,
                               size_t segment_count, bool loop);
 esp_err_t gpio_sequence_stop(void);

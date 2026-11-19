@@ -7,3 +7,9 @@
 managed_components/
 sdkconfig.old
 docs/firmware/
+.pio/
+/build-*/
+/release/
+sdkconfig.crowpanel7
+sdkconfig.crowpanel7.old
+sdkconfig.crowpanel7.*.old

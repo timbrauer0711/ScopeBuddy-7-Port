@@ -1,17 +1,19 @@
 /*————————————————————————————————————————Header file declaration————————————————————————————————————————*/
 #include "bsp_extra.h"
 #include "driver/rmt_tx.h"
+#include "sdkconfig.h"
+#include "soc/soc_caps.h"
 /*——————————————————————————————————————Header file declaration end——————————————————————————————————————*/
 
-#define WAVE_GPIO              GPIO_NUM_48
-#define WAVE_GPIO_SECONDARY    GPIO_NUM_47
+#define WAVE_GPIO              CONFIG_SCOPE_CH1_GPIO
+#define WAVE_GPIO_SECONDARY    CONFIG_SCOPE_CH2_GPIO
 #define WAVE_LEDC_MODE         LEDC_LOW_SPEED_MODE
 #define WAVE_LEDC_TIMER        LEDC_TIMER_0
 #define WAVE_LEDC_CHANNEL      LEDC_CHANNEL_0
 #define WAVE_DUTY_RESOLUTION   LEDC_TIMER_10_BIT
 #define WAVE_DUTY_MAX          ((1U << 10) - 1U)
 #define SEQUENCE_RMT_RESOLUTION_HZ 1000000U
-#define SEQUENCE_RMT_SYMBOLS       48U
+#define SEQUENCE_RMT_SYMBOLS       SOC_RMT_MEM_WORDS_PER_CHANNEL
 #define SEQUENCE_RMT_MAX_DURATION  32767U
 typedef struct {
     gpio_num_t gpio;
@@ -29,11 +31,11 @@ static sequence_output_t sequence_outputs[] = {
 };
 static rmt_sync_manager_handle_t sequence_sync_manager;
 
-esp_err_t gpio_extra_init()                    // Function to initialize GPIO48 as output
+esp_err_t gpio_extra_init()                    // Initialize the configured primary output
 {
     const gpio_config_t gpio_cofig = {         // Define GPIO configuration structure
-        .pin_bit_mask = (1ULL << 48),          // Select GPIO48 by setting bit 48 in the mask
-        .mode = GPIO_MODE_OUTPUT,              // Configure GPIO48 as output mode
+        .pin_bit_mask = (1ULL << WAVE_GPIO),
+        .mode = GPIO_MODE_OUTPUT,              // Configure the primary output
         .pull_up_en = false,                   // Disable internal pull-up resistor
         .pull_down_en = false,                 // Disable internal pull-down resistor
         .intr_type = GPIO_INTR_DISABLE,        // Disable GPIO interrupt for this pin
@@ -41,9 +43,9 @@ esp_err_t gpio_extra_init()                    // Function to initialize GPIO48 
     return gpio_config(&gpio_cofig);           // Apply the configuration and report any failure
 }
 
-esp_err_t gpio_extra_set_level(bool level)     // Function to set output level of GPIO48
+esp_err_t gpio_extra_set_level(bool level)     // Set the configured primary output level
 {
-    return gpio_set_level(48, level);          // Set GPIO48 and report any failure
+    return gpio_set_level(WAVE_GPIO, level);
 }
 
 esp_err_t gpio_wave_init(uint32_t frequency_hz, uint8_t duty_percent)
@@ -60,7 +62,11 @@ esp_err_t gpio_wave_init(uint32_t frequency_hz, uint8_t duty_percent)
         /* All supported output frequencies (10 Hz to 20 kHz) fit comfortably
          * with the 40 MHz crystal and 10-bit resolution. A fixed source avoids
          * runtime clock-source changes while hard challenges are switching. */
+#if SOC_LEDC_SUPPORT_XTAL_CLOCK
         .clk_cfg = LEDC_USE_XTAL_CLK,
+#else
+        .clk_cfg = LEDC_USE_APB_CLK,
+#endif
     };
     ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), EXTRA_TAG, "LEDC timer setup failed");
 
@@ -144,7 +150,16 @@ esp_err_t gpio_burst_get_timing_us(uint32_t frequency_hz, uint8_t duty_percent,
 
 static esp_err_t ensure_sequence_output(sequence_output_t *output)
 {
-    if (output->channel && output->encoder) return ESP_OK;
+    /* GPIO may have been routed to LEDC or plain GPIO since the last run.
+     * Recreating the stopped channel restores its matrix routing on IDF
+     * 5.4.0 too, without relying on the later rmt_tx_switch_gpio API.
+     * This happens between exercises; hardware timing is unchanged. */
+    if (output->enabled) return ESP_ERR_INVALID_STATE;
+    if (output->channel) {
+        ESP_RETURN_ON_ERROR(rmt_del_channel(output->channel), EXTRA_TAG,
+                            "Releasing stopped RMT channel failed");
+        output->channel = NULL;
+    }
 
     rmt_tx_channel_config_t channel_config = {
         .gpio_num = output->gpio,
@@ -156,7 +171,8 @@ static esp_err_t ensure_sequence_output(sequence_output_t *output)
     ESP_RETURN_ON_ERROR(rmt_new_tx_channel(&channel_config, &output->channel),
                         EXTRA_TAG, "Creating RMT channel failed");
 
-    const rmt_copy_encoder_config_t encoder_config;
+    if (output->encoder) return ESP_OK;
+    const rmt_copy_encoder_config_t encoder_config = {};
     esp_err_t err = rmt_new_copy_encoder(&encoder_config, &output->encoder);
     if (err != ESP_OK) {
         rmt_del_channel(output->channel);
@@ -275,8 +291,6 @@ esp_err_t gpio_sequence_start(const gpio_wave_segment_t *segments,
     ESP_RETURN_ON_ERROR(ensure_sequence_output(output), EXTRA_TAG, "Initializing RMT output failed");
     memcpy(output->symbols, compiled, symbol_count * sizeof(compiled[0]));
     output->symbol_count = symbol_count;
-    ESP_RETURN_ON_ERROR(rmt_tx_switch_gpio(output->channel, output->gpio, false),
-                        EXTRA_TAG, "Routing sequence RMT output failed");
     ESP_RETURN_ON_ERROR(rmt_enable(output->channel), EXTRA_TAG, "Enabling sequence RMT failed");
     output->enabled = true;
 
@@ -297,6 +311,9 @@ esp_err_t gpio_sequence_pair_start(const gpio_wave_segment_t *channel_1_segments
                                    size_t channel_2_segment_count,
                                    bool loop)
 {
+    /* Classic ESP32 has no synchronized RMT start. Do not present skewed
+     * two-channel signals as calibrated measurement exercises. */
+    if (!SOC_RMT_SUPPORT_TX_SYNCHRO) return ESP_ERR_NOT_SUPPORTED;
     rmt_symbol_word_t compiled[2][SEQUENCE_RMT_SYMBOLS];
     size_t symbol_counts[2];
     uint64_t total_durations[2];
@@ -324,8 +341,7 @@ esp_err_t gpio_sequence_pair_start(const gpio_wave_segment_t *channel_1_segments
         }
         memcpy(output->symbols, compiled[index], symbol_counts[index] * sizeof(compiled[index][0]));
         output->symbol_count = symbol_counts[index];
-        err = rmt_tx_switch_gpio(output->channel, output->gpio, false);
-        if (err == ESP_OK) err = rmt_enable(output->channel);
+        err = rmt_enable(output->channel);
         if (err != ESP_OK) {
             gpio_sequence_pair_stop();
             return err;

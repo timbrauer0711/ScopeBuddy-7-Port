@@ -1,0 +1,56 @@
+menu "ScopeBuddy board"
+
+config SCOPE_CH1_GPIO
+    int "Channel 1 output GPIO"
+    range 0 48
+    default 48 if IDF_TARGET_ESP32P4
+    default 38
+
+config SCOPE_CH2_GPIO
+    int "Channel 2 output GPIO"
+    range 0 48
+    default 47 if IDF_TARGET_ESP32P4
+    default 43
+
+config SCOPE_ENCODER
+    bool "Enable optional rotary encoder"
+    default y if IDF_TARGET_ESP32P4
+    default n
+    help
+        Disabled on CrowPanel 7: choose three verified free GPIOs before enabling.
+
+config SCOPE_ENCODER_CLK
+    int "Encoder CLK GPIO"
+    range 0 48
+    default 29 if IDF_TARGET_ESP32P4
+    default 10
+
+config SCOPE_ENCODER_DT
+    int "Encoder DT GPIO"
+    range 0 48
+    default 30 if IDF_TARGET_ESP32P4
+    default 11
+
+config SCOPE_ENCODER_SW
+    int "Encoder button GPIO"
+    range 0 48
+    default 32 if IDF_TARGET_ESP32P4
+    default 12
+
+config SCOPE_RGB_PCLK_HZ
+    int "CrowPanel 7 pixel clock (Hz)"
+    depends on IDF_TARGET_ESP32S3
+    range 10000000 24000000
+    default 15000000
+
+config SCOPE_TOUCH_MIRROR_X
+    bool "Mirror CrowPanel 7 touch X"
+    depends on IDF_TARGET_ESP32S3
+    default n
+
+config SCOPE_TOUCH_MIRROR_Y
+    bool "Mirror CrowPanel 7 touch Y"
+    depends on IDF_TARGET_ESP32S3
+    default n
+
+endmenu

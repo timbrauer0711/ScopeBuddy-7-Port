@@ -10,10 +10,8 @@
 #include "esp_timer.h"
 #include "lvgl.h"
 #include "bsp_extra.h"
-#include "bsp_display.h"
-#include "bsp_illuminate.h"
-#include "bsp_i2c.h"
-#include "bsp_stc8h1kxx.h"
+#include "scope_board.h"
+#include "esp_lvgl_port.h"
 /*——————————————————————————————————————Header file declaration end——————————————————————————————————————*/
 
 /*——————————————————————————————————————————Variable declaration—————————————————————————————————————————*/

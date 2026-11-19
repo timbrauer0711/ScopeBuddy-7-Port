@@ -44,6 +44,7 @@ static void init_fail_handler(const char *module_name, esp_err_t err) {
 
  */
 static void system_init(void) {
+#if CONFIG_IDF_TARGET_ESP32P4
     esp_err_t err = ESP_OK;
 
     // 1. Initialize I2C (required for touch chip)
@@ -75,9 +76,13 @@ static void system_init(void) {
     err = set_lcd_blight(100);
     if (err != ESP_OK) init_fail_handler("LCD Backlight", err);
     MAIN_INFO("LCD backlight opened (brightness: 100)");
+#else
+    esp_err_t err = scope_board_init();
+    if (err != ESP_OK) init_fail_handler("CYD", err);
+#endif
 
-    // 6. Initialize hardware PWM on GPIO48, initially stopped
-    MAIN_INFO("Initializing GPIO48 waveform generator...");
+    // Initialize the configured hardware PWM output, initially stopped
+    MAIN_INFO("Initializing GPIO%d waveform generator...", CONFIG_SCOPE_CH1_GPIO);
     err = gpio_wave_init(1000, 50);
     if (err == ESP_OK) err = gpio_wave_stop();
     wave_hardware_ready = (err == ESP_OK);

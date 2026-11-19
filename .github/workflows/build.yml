@@ -1,0 +1,43 @@
+name: Build firmware
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.4.2
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [crowpanel7, original-p4]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CrowPanel 7 Port
+        if: matrix.board == 'crowpanel7'
+        shell: bash
+        run: |
+          /opt/esp/entrypoint.sh idf.py -B build-crowpanel7 -DIDF_TARGET=esp32s3 -DSDKCONFIG=sdkconfig.crowpanel7 -DSDKCONFIG_DEFAULTS=sdkconfig.crowpanel7.defaults build
+          /opt/esp/entrypoint.sh idf.py -B build-crowpanel7 merge-bin -o "$GITHUB_WORKSPACE/build-crowpanel7/scopebuddy-7port.bin" -f raw
+          cd build-crowpanel7
+          sha256sum scopebuddy-7port.bin > scopebuddy-7port.bin.sha256
+      - name: Build original P4 board
+        if: matrix.board == 'original-p4'
+        run: /opt/esp/entrypoint.sh idf.py -DIDF_TARGET=esp32p4 build
+      - name: Upload CrowPanel 7 firmware
+        if: matrix.board == 'crowpanel7'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scopebuddy-7port-esp32s3
+          path: |
+            build-crowpanel7/scopebuddy-7port.bin
+            build-crowpanel7/scopebuddy-7port.bin.sha256
+            build-crowpanel7/flasher_args.json
+            CROWPANEL7.md
+          if-no-files-found: error
