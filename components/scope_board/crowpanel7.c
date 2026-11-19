@@ -23,6 +23,30 @@ static i2c_master_bus_handle_t touch_bus;
 static esp_lcd_touch_handle_t touch;
 static const char *startup_stage = "GPIO validation";
 
+static bool read_touch_identity(uint8_t address)
+{
+    i2c_master_dev_handle_t device;
+    const i2c_device_config_t cfg = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = address,
+        .scl_speed_hz = 100000,
+    };
+    if (i2c_master_bus_add_device(touch_bus, &cfg, &device) != ESP_OK) return false;
+    const uint8_t command[] = {0x81, 0x40};
+    uint8_t product[4] = {0};
+    esp_err_t error = i2c_master_transmit_receive(device, command, 2, product, 4, 100);
+    if (error != ESP_OK) {
+        /* Also try the STOP-separated access used by the vendor's Arduino
+         * library. A zero-length address probe alone is not authoritative. */
+        error = i2c_master_transmit(device, command, 2, 100);
+        if (error == ESP_OK) error = i2c_master_receive(device, product, 4, 100);
+    }
+    i2c_master_bus_rm_device(device);
+    if (error == ESP_OK) ESP_LOGI(TAG, "Touch product at 0x%02x: %.4s", address, (char *)product);
+    else ESP_LOGW(TAG, "Touch register read at 0x%02x: %s", address, esp_err_to_name(error));
+    return error == ESP_OK;
+}
+
 void scope_board_report_failure(const char *module, esp_err_t error)
 {
     /* Normal operation reserves TXD0 for CH2. During failed initialization
@@ -88,8 +112,9 @@ static esp_err_t init_touch(void)
     };
     ESP_RETURN_ON_ERROR(i2c_new_master_bus(&bus, &touch_bus), TAG, "Touch I2C failed");
 
-    /* V3 adds a PCA9557 controlling GT911 reset/interrupt. V2 has none.
-     * Probe it before touching any registers; preserve unrelated expander pins. */
+    /* V3's reference library resets the complete PCA9557, then switches all
+     * pins to outputs HIGH before pulsing IO0/IO1. IO2/IO3 also connect to
+     * panel reset/power: retaining unknown latch state can hold touch off. */
     if (i2c_master_probe(touch_bus, 0x18, 100) == ESP_OK) {
         i2c_master_dev_handle_t expander;
         const i2c_device_config_t dev = {
@@ -98,31 +123,48 @@ static esp_err_t init_touch(void)
             .scl_speed_hz = 100000,
         };
         ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(touch_bus, &dev, &expander), TAG, "PCA9557 add failed");
-        uint8_t reg = 1, output;
-        ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(expander, &reg, 1, &output, 1, 100), TAG, "PCA9557 read failed");
-        reg = 3;
-        uint8_t direction;
-        ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(expander, &reg, 1, &direction, 1, 100), TAG, "PCA9557 config read failed");
-        uint8_t write[] = {1, output & ~3U};
-        ESP_RETURN_ON_ERROR(i2c_master_transmit(expander, write, 2, 100), TAG, "PCA9557 reset latch failed");
-        write[0] = 3;
-        write[1] = direction & ~3U;
+        uint8_t write[] = {3, 0xff};
+        ESP_RETURN_ON_ERROR(i2c_master_transmit(expander, write, 2, 100), TAG, "PCA9557 reset direction failed");
+        write[0] = 1; write[1] = 0xff;
+        ESP_RETURN_ON_ERROR(i2c_master_transmit(expander, write, 2, 100), TAG, "PCA9557 reset output failed");
+        write[0] = 2; write[1] = 0;
+        ESP_RETURN_ON_ERROR(i2c_master_transmit(expander, write, 2, 100), TAG, "PCA9557 polarity failed");
+        write[0] = 3; write[1] = 0;
         ESP_RETURN_ON_ERROR(i2c_master_transmit(expander, write, 2, 100), TAG, "PCA9557 outputs failed");
+        write[0] = 1; write[1] = 0xfc;
+        ESP_RETURN_ON_ERROR(i2c_master_transmit(expander, write, 2, 100), TAG, "PCA9557 reset latch failed");
         vTaskDelay(pdMS_TO_TICKS(20));
         write[0] = 1;
-        write[1] = (output & ~3U) | 1U;
+        write[1] = 0xfd;
         ESP_RETURN_ON_ERROR(i2c_master_transmit(expander, write, 2, 100), TAG, "GT911 reset release failed");
         vTaskDelay(pdMS_TO_TICKS(100));
         write[0] = 3;
-        write[1] = (direction & ~1U) | 2U;
+        write[1] = 0x02;
         ESP_RETURN_ON_ERROR(i2c_master_transmit(expander, write, 2, 100), TAG, "GT911 interrupt input failed");
         ESP_RETURN_ON_ERROR(i2c_master_bus_rm_device(expander), TAG, "PCA9557 remove failed");
+        vTaskDelay(pdMS_TO_TICKS(50));
         ESP_LOGI(TAG, "V3 touch reset complete");
     }
 
-    uint8_t address = 0x5d;
-    if (i2c_master_probe(touch_bus, address, 100) != ESP_OK) address = 0x14;
-    ESP_RETURN_ON_ERROR(i2c_master_probe(touch_bus, address, 100), TAG, "GT911 absent at 0x5d and 0x14");
+    /* Touch can finish booting later than the expander. Unlike the Arduino
+     * reference, no slow LCD initialization has happened between reset and
+     * the first touch access here. Allow up to one second for either address. */
+    uint8_t address = 0;
+    for (unsigned attempt = 0; attempt < 20 && address == 0; ++attempt) {
+        if (i2c_master_probe(touch_bus, 0x5d, 50) == ESP_OK) address = 0x5d;
+        else if (i2c_master_probe(touch_bus, 0x14, 50) == ESP_OK) address = 0x14;
+        else vTaskDelay(pdMS_TO_TICKS(50));
+    }
+    if (!address && read_touch_identity(0x5d)) address = 0x5d;
+    if (!address && read_touch_identity(0x14)) address = 0x14;
+    if (!address) {
+        for (unsigned candidate = 8; candidate < 0x78; ++candidate) {
+            if (i2c_master_probe(touch_bus, candidate, 10) == ESP_OK)
+                ESP_LOGI(TAG, "I2C device at 0x%02x", candidate);
+        }
+        ESP_LOGE(TAG, "GT911 absent at 0x5d and 0x14 after reset settling");
+        return ESP_ERR_NOT_FOUND;
+    }
     esp_lcd_panel_io_i2c_config_t io_cfg = ESP_LCD_TOUCH_IO_I2C_GT911_CONFIG();
     io_cfg.dev_addr = address;
     io_cfg.scl_speed_hz = 400000;
@@ -151,7 +193,8 @@ esp_err_t scope_board_init(void)
     ESP_RETURN_ON_ERROR(gpio_set_direction(2, GPIO_MODE_OUTPUT), TAG, "Backlight setup failed");
     ESP_RETURN_ON_ERROR(gpio_set_level(2, 0), TAG, "Backlight off failed");
     startup_stage = "GT911 touch";
-    ESP_RETURN_ON_ERROR(init_touch(), TAG, "Touch initialization failed");
+    esp_err_t touch_error = init_touch();
+    if (touch_error != ESP_OK) ESP_LOGE(TAG, "Touch unavailable: %s", esp_err_to_name(touch_error));
     startup_stage = "RGB panel";
     esp_lcd_panel_handle_t panel;
     esp_lcd_rgb_panel_config_t cfg = {
@@ -193,9 +236,25 @@ esp_err_t scope_board_init(void)
     lv_disp_t *display = lvgl_port_add_disp_rgb(&display_cfg, &rgb_cfg);
     ESP_RETURN_ON_FALSE(display, ESP_ERR_NO_MEM, TAG, "LVGL display failed");
     startup_stage = "LVGL touch";
-    const lvgl_port_touch_cfg_t touch_cfg = {.disp = display, .handle = touch};
-    ESP_RETURN_ON_FALSE(lvgl_port_add_touch(&touch_cfg), ESP_ERR_NO_MEM, TAG, "LVGL touch failed");
-    ESP_LOGI(TAG, "Ready: 800x480 RGB, GT911, CH1=GPIO%d, CH2=GPIO%d",
+    if (touch_error == ESP_OK) {
+        const lvgl_port_touch_cfg_t touch_cfg = {.disp = display, .handle = touch};
+        ESP_RETURN_ON_FALSE(lvgl_port_add_touch(&touch_cfg), ESP_ERR_NO_MEM, TAG, "LVGL touch failed");
+    } else {
+        if (lvgl_port_lock(0)) {
+            lv_obj_set_style_bg_color(lv_scr_act(), lv_color_hex(0x07111c), 0);
+            lv_obj_t *label = lv_label_create(lv_scr_act());
+            lv_obj_set_width(label, 720);
+            lv_obj_set_style_text_color(label, lv_color_white(), 0);
+            lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+            lv_label_set_text_fmt(label, "Touch nicht bereit (%s).\nModell und Touch-Steckverbindung pruefen.", esp_err_to_name(touch_error));
+            lv_obj_center(label);
+            lvgl_port_unlock();
+        }
+    }
+    ESP_LOGI(TAG, "RGB ready; touch %s; CH1=GPIO%d, CH2=GPIO%d",
+             touch_error == ESP_OK ? "ready" : "unavailable",
              CONFIG_SCOPE_CH1_GPIO, CONFIG_SCOPE_CH2_GPIO);
-    return gpio_set_level(2, 1);
+    ESP_RETURN_ON_ERROR(gpio_set_level(2, 1), TAG, "Backlight on failed");
+    if (touch_error != ESP_OK) startup_stage = "GT911 touch";
+    return touch_error;
 }

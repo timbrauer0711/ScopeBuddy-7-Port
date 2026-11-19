@@ -7,8 +7,7 @@ Stand: 19. November 2026, Firmware `0.5.1-7port.1`.
 - Windows-Build mit Espressif Platform 6.12.0 und dem festgelegten
   ESP-IDF-5.4.0-Paket erfolgreich.
 - Anwendung, Board-Treiber und Bootloader kompiliert und gelinkt.
-- Firmware-Image: 722.048 Bytes; esptool bestätigt Prüfsumme und Image-Hash.
-- Statischer RAM-Bedarf: 117.088 Bytes; Programmgröße: 721.652 Bytes.
+- esptool bestätigt Prüfsumme und Image-Hash der erzeugten Firmware.
 - Installations-Image mit Bootloader, Partitionstabelle und Anwendung
   erzeugt; Flash-Offset `0x0`, DIO, 80 MHz, 4 MB.
 - Angeschlossenes Gerät über USB identifiziert: ESP32-S3 Revision 0.2,
@@ -17,6 +16,26 @@ Stand: 19. November 2026, Firmware `0.5.1-7port.1`.
 - Installations-Image über USB geschrieben; Geräte-Hash erfolgreich geprüft,
   anschließend automatischer Neustart.
 - YAML-Dateien für Abhängigkeiten und GitHub-Workflows geprüft.
+- PSRAM-Speichertest auf dem Gerät erfolgreich; 8 MB erkannt.
+- RGB-Ausgabe auf dem Gerät bestätigt: sichtbare, lesbare Diagnoseanzeige.
+
+## Offenes Touchproblem am Testgerät
+
+- Der PCA9557 antwortet auf I2C-Adresse `0x18`.
+- An `0x5d` und `0x14` antwortet kein GT911, auch nach V3-Resetsequenz,
+  Wartezeit und vollständigem Stromneustart.
+- Direkte Produktregister-Lesungen, mit Repeated START sowie mit getrennten
+  Schreib-/Lesezugriffen, werden ebenfalls nicht bestätigt (NACK).
+- Die vollständige Original-Firmware wurde für einen Vergleich wiederhergestellt
+  und per Flash-Hash geprüft. Die ursprüngliche Demo ist sichtbar, laut
+  Benutzer aber ebenfalls nicht per Touch bedienbar. Ihre serielle Ausgabe
+  wiederholt die ungültigen Koordinaten `882 / 617`.
+- Damit sind die genaue Touchvariante, deren Versorgung und Steckverbindung
+  noch zu prüfen. Die Platine sitzt im Gehäuse; die Modell-/Revisionsaufschrift
+  ist bisher unbekannt. Ein Hardwaredefekt ist damit nicht abschließend bewiesen.
+
+Bei fehlendem Touch bleibt die Anzeige eingeschaltet und zeigt eine konkrete
+Fehlermeldung. Messaufgaben werden in diesem Zustand nicht gestartet.
 
 ## Noch am Gerät zu prüfen
 
@@ -28,5 +47,6 @@ Stand: 19. November 2026, Firmware `0.5.1-7port.1`.
 - Alle 15 Lektionen, insbesondere Wechsel zwischen LEDC und RMT.
 
 Die Diagnose-Sollwerte sind noch keine am Oszilloskop bestätigten Messwerte.
-Die automatischen GitHub-Builds für ESP-IDF 5.4.2 und das ursprüngliche
-P4-Profil müssen nach der Veröffentlichung separat erfolgreich durchlaufen.
+Die optionalen GitHub-Workflow-Vorlagen für ESP-IDF 5.4.2 und das ursprüngliche
+P4-Profil sind noch nicht ausgeführt worden. Es liegt noch keine vollständige
+Hardwarefreigabe als bedienbarer Trainer vor.

@@ -10,6 +10,12 @@ Board-Treiber initialisiert RGB, GT911 und die Hintergrundbeleuchtung.
 Bei V3 wird der PCA9557 für den Touch-Reset erkannt; bei V2 entfällt dieser
 Schritt. Der optionale Drehgeber ist zunächst deaktiviert.
 
+**Aktueller Gerätetest:** RGB-Anzeige und PSRAM funktionieren. Der Touchcontroller
+des Testgeräts antwortet weder auf Adressabfragen noch auf Registerlesungen;
+auch die Original-Demo liefert keine bedienbaren Touchdaten. Die genaue
+Touchvariante und deren Verbindung sind noch zu prüfen. Der Port ist damit
+noch nicht als vollständig funktionsfähiger Trainer freigegeben.
+
 ## Anschlüsse
 
 | Anschluss | CrowPanel 7 Port |
@@ -43,6 +49,10 @@ pio run -e crowpanel7 -t upload --upload-port COM5
 Bootloader und Partitionstabelle dazu; `upload` setzt die richtigen Offsets.
 USB-Flashing funktioniert weiterhin, die laufende Anwendung gibt wegen der
 Zweitnutzung von TXD0 aber keine seriellen Logs aus. Die Diagnose steht am Display bereit.
+Bei einem Initialisierungsfehler zeigt das Display eine Fehlermeldung, und
+TXD0 wird vorübergehend für einen seriellen Fehlertext bei 115200 Baud verwendet.
+Es laufen dann keine Messaufgaben. Native USB-Serial/JTAG ist im Profil
+ebenfalls abgeschaltet, da GPIO19/20 für Touch-I2C benötigt werden.
 Der Web-Installer des Originals ist ausschließlich für den ESP32-P4 bestimmt.
 
 Das Profil verwendet die Espressif-Plattform 6.12.0 mit einem explizit auf
@@ -94,6 +104,7 @@ zusätzliche Freigabe nicht.
 
 - [Hersteller: Boarddaten, RGB-Pins und Revisionen](https://github.com/Elecrow-RD/CrowPanel-7.0-HMI-ESP32-Display-800x480)
 - [Hersteller: V3-Beispiel mit PCA9557-Touch-Reset](https://github.com/Elecrow-RD/CrowPanel-7.0-HMI-ESP32-Display-800x480/blob/master/example/V3.0/ESPHome/basic-hmi-70inch.yaml)
+- [Hersteller: verwendete PCA9557-Reset-Semantik](https://github.com/Elecrow-RD/CrowPanel-7.0-HMI-ESP32-Display-800x480/blob/master/example/V3.0/Arduino/libraries/PCA9557/src/PCA9557.cpp)
 - [ScopeBuddy](https://github.com/johannesboernsen/ScopeBuddy), Version 0.5.1
 
 Es gelten weiterhin [LICENSE.md](LICENSE.md) und

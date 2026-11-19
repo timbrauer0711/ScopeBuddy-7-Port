@@ -6,6 +6,12 @@ See **[CrowPanel 7 build, wiring and validation instructions](CROWPANEL7.md)**.
 The port is under development; hardware validation is pending. It is not a
 universal CYD binary. All 15 lessons and the 800×480 interface are retained.
 
+**Current hardware test:** RGB display and PSRAM work, but the test device's
+touch controller does not respond. Its original factory demo also has no
+usable touch input. The exact touch variant/connection still needs checking;
+this port is not yet validated as a usable trainer. See the
+[validation record](docs/CROWPANEL7_VALIDATION.md).
+
 **7-inch port outputs: CH1=GPIO38, CH2=GPIO43/TXD0, common GND.**
 The application serial console is disabled because TXD0 is used for CH2.
 GPIO47/48 belong to the display on this board. The original P4 web installer
