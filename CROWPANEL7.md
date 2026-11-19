@@ -86,6 +86,12 @@ Der aktuelle Stand steht im [Prüfprotokoll](docs/CROWPANEL7_VALIDATION.md).
 
 ## Quellen und Lizenz
 
+Optionale Vorlagen für automatische Builds und Vorab-Releases liegen unter
+`tools/github-workflows/`. Zum Aktivieren nach `.github/workflows/` kopieren;
+GitHub benötigt dafür zusätzlich Schreibrechte für Workflows. Der normale
+Quellcode-Upload und manuell veröffentlichte Firmware benötigen diese
+zusätzliche Freigabe nicht.
+
 - [Hersteller: Boarddaten, RGB-Pins und Revisionen](https://github.com/Elecrow-RD/CrowPanel-7.0-HMI-ESP32-Display-800x480)
 - [Hersteller: V3-Beispiel mit PCA9557-Touch-Reset](https://github.com/Elecrow-RD/CrowPanel-7.0-HMI-ESP32-Display-800x480/blob/master/example/V3.0/ESPHome/basic-hmi-70inch.yaml)
 - [ScopeBuddy](https://github.com/johannesboernsen/ScopeBuddy), Version 0.5.1

@@ -34,6 +34,9 @@ static const char *reset_reason_name(esp_reset_reason_t reason)
  */
 static void init_fail_handler(const char *module_name, esp_err_t err) {
     while (1) {  // Infinite loop to help debug which module failed to initialize
+#if CONFIG_IDF_TARGET_ESP32S3
+        scope_board_report_failure(module_name, err);
+#endif
         MAIN_ERROR("[%s] init failed: %s", module_name, esp_err_to_name(err));
         vTaskDelay(pdMS_TO_TICKS(1000));
     }

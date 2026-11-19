@@ -1,3 +1,4 @@
+# Optional template: copy to .github/workflows/release.yml to enable.
 name: Publish CrowPanel 7 Port prerelease
 
 on:

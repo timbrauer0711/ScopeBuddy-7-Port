@@ -12,11 +12,28 @@
 #include "esp_lvgl_port.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "esp_rom_gpio.h"
+#include "esp_rom_sys.h"
+#include "esp_rom_uart.h"
+#include "soc/gpio_sig_map.h"
 
 static const char *TAG = "CROWPANEL7";
 static const int rgb_pins[] = {15, 7, 6, 5, 4, 9, 46, 3, 8, 16, 1, 14, 21, 47, 48, 45};
 static i2c_master_bus_handle_t touch_bus;
 static esp_lcd_touch_handle_t touch;
+static const char *startup_stage = "GPIO validation";
+
+void scope_board_report_failure(const char *module, esp_err_t error)
+{
+    /* Normal operation reserves TXD0 for CH2. During failed initialization
+     * no exercises run, so expose the cause through the USB-UART bridge. */
+    gpio_set_direction(43, GPIO_MODE_OUTPUT);
+    esp_rom_gpio_connect_out_signal(43, U0TXD_OUT_IDX, false, false);
+    esp_rom_install_uart_printf();
+    esp_rom_output_set_as_console(0);
+    esp_rom_printf("ScopeBuddy init failed: %s / %s: %s\n",
+                   module, startup_stage, esp_err_to_name(error));
+}
 
 static bool free_output_pin(int pin)
 {
@@ -133,7 +150,9 @@ esp_err_t scope_board_init(void)
     ESP_RETURN_ON_ERROR(validate_outputs(), TAG, "Invalid signal/encoder pin assignment");
     ESP_RETURN_ON_ERROR(gpio_set_direction(2, GPIO_MODE_OUTPUT), TAG, "Backlight setup failed");
     ESP_RETURN_ON_ERROR(gpio_set_level(2, 0), TAG, "Backlight off failed");
+    startup_stage = "GT911 touch";
     ESP_RETURN_ON_ERROR(init_touch(), TAG, "Touch initialization failed");
+    startup_stage = "RGB panel";
     esp_lcd_panel_handle_t panel;
     esp_lcd_rgb_panel_config_t cfg = {
         .clk_src = LCD_CLK_SRC_DEFAULT,
@@ -156,9 +175,11 @@ esp_err_t scope_board_init(void)
     ESP_RETURN_ON_ERROR(esp_lcd_new_rgb_panel(&cfg, &panel), TAG, "RGB allocation failed (8MB octal PSRAM required)");
     ESP_RETURN_ON_ERROR(esp_lcd_panel_reset(panel), TAG, "RGB reset failed");
     ESP_RETURN_ON_ERROR(esp_lcd_panel_init(panel), TAG, "RGB init failed");
+    startup_stage = "LVGL task";
     lvgl_port_cfg_t lvgl = ESP_LVGL_PORT_INIT_CONFIG();
     lvgl.task_stack = 16384;
     ESP_RETURN_ON_ERROR(lvgl_port_init(&lvgl), TAG, "LVGL init failed");
+    startup_stage = "LVGL RGB display";
     const lvgl_port_display_cfg_t display_cfg = {
         .panel_handle = panel,
         .buffer_size = 800 * 480,
@@ -171,6 +192,7 @@ esp_err_t scope_board_init(void)
     };
     lv_disp_t *display = lvgl_port_add_disp_rgb(&display_cfg, &rgb_cfg);
     ESP_RETURN_ON_FALSE(display, ESP_ERR_NO_MEM, TAG, "LVGL display failed");
+    startup_stage = "LVGL touch";
     const lvgl_port_touch_cfg_t touch_cfg = {.disp = display, .handle = touch};
     ESP_RETURN_ON_FALSE(lvgl_port_add_touch(&touch_cfg), ESP_ERR_NO_MEM, TAG, "LVGL touch failed");
     ESP_LOGI(TAG, "Ready: 800x480 RGB, GT911, CH1=GPIO%d, CH2=GPIO%d",

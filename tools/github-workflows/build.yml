@@ -1,3 +1,4 @@
+# Optional template: copy to .github/workflows/build.yml to enable.
 name: Build firmware
 
 on:

@@ -31,4 +31,5 @@
 #include "bsp_stc8h1kxx.h"
 #else
 esp_err_t scope_board_init(void);
+void scope_board_report_failure(const char *module, esp_err_t error);
 #endif
