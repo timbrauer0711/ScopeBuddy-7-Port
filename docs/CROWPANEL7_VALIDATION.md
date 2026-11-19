@@ -26,6 +26,11 @@ Stand: 19. November 2026, Firmware `0.5.1-7port.1`.
   Wartezeit und vollständigem Stromneustart.
 - Direkte Produktregister-Lesungen, mit Repeated START sowie mit getrennten
   Schreib-/Lesezugriffen, werden ebenfalls nicht bestätigt (NACK).
+- Ein zusätzlicher Test des in älteren Treiberkommentaren genannten direkten
+  Resets über GPIO38 brachte ebenfalls keine Touchantwort. Diese abweichende
+  Pinbelegung wurde nicht in das normale Profil übernommen.
+- Die serielle Fehlerausgabe wurde auch im normalen Profil ohne Standardkonsole
+  geprüft; sie initialisiert UART0 nur bei fehlgeschlagenem Programmstart.
 - Die vollständige Original-Firmware wurde für einen Vergleich wiederhergestellt
   und per Flash-Hash geprüft. Die ursprüngliche Demo ist sichtbar, laut
   Benutzer aber ebenfalls nicht per Touch bedienbar. Ihre serielle Ausgabe

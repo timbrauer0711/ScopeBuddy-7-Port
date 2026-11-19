@@ -5,6 +5,7 @@
 #include "scope_board.h"
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
+#include "driver/uart.h"
 #include "esp_check.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_rgb.h"
@@ -12,10 +13,8 @@
 #include "esp_lvgl_port.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "esp_rom_gpio.h"
 #include "esp_rom_sys.h"
 #include "esp_rom_uart.h"
-#include "soc/gpio_sig_map.h"
 
 static const char *TAG = "CROWPANEL7";
 static const int rgb_pins[] = {15, 7, 6, 5, 4, 9, 46, 3, 8, 16, 1, 14, 21, 47, 48, 45};
@@ -51,8 +50,20 @@ void scope_board_report_failure(const char *module, esp_err_t error)
 {
     /* Normal operation reserves TXD0 for CH2. During failed initialization
      * no exercises run, so expose the cause through the USB-UART bridge. */
-    gpio_set_direction(43, GPIO_MODE_OUTPUT);
-    esp_rom_gpio_connect_out_signal(43, U0TXD_OUT_IDX, false, false);
+    static bool error_uart_ready;
+    if (!error_uart_ready) {
+        /* With ESP_CONSOLE_NONE, UART clocks/baud are not initialized by
+         * startup. Configure the peripheral before using ROM FIFO output. */
+        const uart_config_t cfg = {
+            .baud_rate = 115200, .data_bits = UART_DATA_8_BITS,
+            .parity = UART_PARITY_DISABLE, .stop_bits = UART_STOP_BITS_1,
+            .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, .source_clk = UART_SCLK_DEFAULT,
+        };
+        if (uart_param_config(UART_NUM_0, &cfg) != ESP_OK ||
+            uart_set_pin(UART_NUM_0, 43, UART_PIN_NO_CHANGE,
+                         UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) != ESP_OK) return;
+        error_uart_ready = true;
+    }
     esp_rom_install_uart_printf();
     esp_rom_output_set_as_console(0);
     esp_rom_printf("ScopeBuddy init failed: %s / %s: %s\n",
