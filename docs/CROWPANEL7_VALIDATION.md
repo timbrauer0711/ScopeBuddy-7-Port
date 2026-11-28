@@ -1,6 +1,6 @@
 # CrowPanel 7 Port: Prüfstand
 
-Stand: 19. November 2026, Firmware `0.5.1-7port.1`.
+Stand: 28. November 2026, Firmware `0.5.1-7port.1`.
 
 ## Bestätigt
 
@@ -35,9 +35,15 @@ Stand: 19. November 2026, Firmware `0.5.1-7port.1`.
   und per Flash-Hash geprüft. Die ursprüngliche Demo ist sichtbar, laut
   Benutzer aber ebenfalls nicht per Touch bedienbar. Ihre serielle Ausgabe
   wiederholt die ungültigen Koordinaten `882 / 617`.
-- Damit sind die genaue Touchvariante, deren Versorgung und Steckverbindung
-  noch zu prüfen. Die Platine sitzt im Gehäuse; die Modell-/Revisionsaufschrift
-  ist bisher unbekannt. Ein Hardwaredefekt ist damit nicht abschließend bewiesen.
+- Ein Foto der tatsächlichen Platine bestätigt inzwischen die Aufschrift
+  `DIS08070H`. Die Revision und der Sitz des schmalen Touchkabels sind auf dem
+  Foto nicht sicher erkennbar. Versorgung und Steckverbindung bleiben offen.
+  Ein Hardwaredefekt ist damit nicht abschließend bewiesen.
+- Neue Softwarekorrektur: Vor dem I2C-Start wird der native USB-D+-Pull-up auf
+  GPIO20 explizit abgeschaltet. Ein [Hardwarebericht zum selben Board](https://github.com/esphome/devices.esphome.io/pull/1494/files)
+  beschreibt, dass die sdkconfig-Einstellungen allein diesen Pull-up nicht
+  zuverlässig abschalten. Der Bericht betrifft neuere IDF-Versionen; ob dies
+  das Problem mit unserem IDF 5.4.0 behebt, ist noch am Gerät zu prüfen.
 
 Bei fehlendem Touch bleibt die Anzeige eingeschaltet und zeigt eine konkrete
 Fehlermeldung. Messaufgaben werden in diesem Zustand nicht gestartet.

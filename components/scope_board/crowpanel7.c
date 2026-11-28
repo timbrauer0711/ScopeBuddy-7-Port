@@ -15,6 +15,8 @@
 #include "freertos/task.h"
 #include "esp_rom_sys.h"
 #include "esp_rom_uart.h"
+#include "soc/soc.h"
+#include "soc/usb_serial_jtag_reg.h"
 
 static const char *TAG = "CROWPANEL7";
 static const int rgb_pins[] = {15, 7, 6, 5, 4, 9, 46, 3, 8, 16, 1, 14, 21, 47, 48, 45};
@@ -113,6 +115,12 @@ static esp_err_t validate_outputs(void)
 
 static esp_err_t init_touch(void)
 {
+    /* GPIO20 is also USB D+. Disabling the USB console in sdkconfig does
+     * not guarantee that the peripheral's reset-default D+ pull-up is off.
+     * Release it before using GPIO19/20 for touch I2C. The board's CH340
+     * USB-UART bridge is independent of this native USB peripheral.
+     * Hardware report: esphome/devices.esphome.io pull request #1494. */
+    CLEAR_PERI_REG_MASK(USB_SERIAL_JTAG_CONF0_REG, USB_SERIAL_JTAG_DP_PULLUP);
     const i2c_master_bus_config_t bus = {
         .i2c_port = I2C_NUM_0,
         .sda_io_num = 19,
