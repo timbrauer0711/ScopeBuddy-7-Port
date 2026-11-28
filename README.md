@@ -6,6 +6,28 @@ See **[CrowPanel 7 build, wiring and validation instructions](CROWPANEL7.md)**.
 The port is under development; hardware validation is pending. It is not a
 universal CYD binary. All 15 lessons and the 800×480 interface are retained.
 
+## Credits and tested display
+
+**ScopeBuddy was created by Johannes Börnsen.** The original concept, firmware,
+user interface, and oscilloscope lessons come from his
+[original ScopeBuddy project](https://github.com/johannesboernsen/ScopeBuddy)
+([project website](https://johannesboernsen.github.io/ScopeBuddy/)). Thank you,
+Johannes, for making the project available. The original attribution and
+[license](LICENSE) are retained. This hardware port is maintained by
+[timbrauer0711](https://github.com/timbrauer0711).
+
+The port was created because the original **Elecrow CrowPanel Advanced 5-inch
+ESP32-P4 (DHE04005D)** could no longer be obtained for this build, as reported
+by the user. The replacement tested here is:
+
+**CrowPanel 7.0-inch HMI ESP32 Display, 800×480 RGB TFT LCD touchscreen,
+compatible with Arduino/LVGL/PlatformIO/MicroPython** —
+[AliExpress listing supplied by the user](https://a.aliexpress.com/_EGZVv7o).
+The actual tested board is **Elecrow DIS08070H V3.0, ESP32-S3, 4 MB flash,
+8 MB PSRAM, GT911 touch**. ScopeBuddy starts on this board and its menu and
+touch buttons work, as confirmed by the user. See the remaining validation
+items below; this confirmation does not cover every listing variant.
+
 **Current hardware test:** RGB display and PSRAM work. On the DIS08070H V3.0
 test device, reseating the narrow touch ribbon cable restored touch; the user
 confirmed the ScopeBuddy menu and responding buttons. Oscilloscope signal

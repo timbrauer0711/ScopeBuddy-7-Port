@@ -5,6 +5,31 @@ für **Elecrow CrowPanel 7.0 HMI, ESP32-S3-WROOM-1-N4R8, 800×480 RGB,
 GT911, 4 MB Flash / 8 MB Octal-PSRAM**. Das ist das klassische CrowPanel,
 nicht das CrowPanel Advance/P4. Keine universelle CYD-Firmware.
 
+## Credits und getestetes Display
+
+**ScopeBuddy stammt von Johannes Börnsen.** Idee, ursprüngliche Firmware,
+Oberfläche und Oszilloskop-Lektionen stammen aus seinem
+[Originalprojekt](https://github.com/johannesboernsen/ScopeBuddy)
+([Projektwebsite](https://johannesboernsen.github.io/ScopeBuddy/)). Vielen Dank
+für die Bereitstellung! Die ursprünglichen Urheberhinweise und die
+[Lizenz](LICENSE) bleiben erhalten. Die Anpassung an das 7-Zoll-Display wird
+von [timbrauer0711](https://github.com/timbrauer0711) gepflegt.
+
+Anlass für den Port war, dass das ursprünglich verwendete **Elecrow CrowPanel
+Advanced 5 Zoll mit ESP32-P4 (DHE04005D)** laut Benutzer für dieses Projekt
+nicht mehr erhältlich war. Als Ersatz funktioniert hier folgendes Display:
+
+**CrowPanel 7,0" HMI ESP32 Display 800×480, 7 Zoll RGB TFT LCD Touchscreen,
+kompatibel mit Arduino/LVGL/PlatformIO/MicroPython** —
+[vom Benutzer verwendetes AliExpress-Angebot](https://a.aliexpress.com/_EGZVv7o).
+Die tatsächlich getestete Platine ist **DIS08070H V3.0 mit ESP32-S3,
+4 MB Flash, 8 MB PSRAM und GT911-Touch**. Der Benutzer bestätigt, dass
+ScopeBuddy startet, das Menü angezeigt wird und die Touch-Schaltflächen
+reagieren. Die Bestätigung bezieht sich auf diese Platine; die noch offenen
+Signal- und Lektionstests sind unten dokumentiert.
+
+## Stand der Anpassung
+
 Die bestehende Oberfläche und alle 15 Lektionen bleiben erhalten. Der neue
 Board-Treiber initialisiert RGB, GT911 und die Hintergrundbeleuchtung.
 Bei V3 wird der PCA9557 für den Touch-Reset erkannt; bei V2 entfällt dieser
