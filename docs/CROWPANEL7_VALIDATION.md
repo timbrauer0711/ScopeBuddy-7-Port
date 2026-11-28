@@ -19,7 +19,14 @@ Stand: 28. November 2026, Firmware `0.5.1-7port.1`.
 - PSRAM-Speichertest auf dem Gerät erfolgreich; 8 MB erkannt.
 - RGB-Ausgabe auf dem Gerät bestätigt: sichtbare, lesbare Diagnoseanzeige.
 
-## Offenes Touchproblem am Testgerät
+## Behobenes Touchproblem am Testgerät
+
+Am 28. November 2026 bestätigte der Benutzer nach erneutem Einsetzen des
+schmalen Touch-Flachbandkabels am Anschluss J4/P4, dass das ScopeBuddy-Menü
+erscheint und die Schaltflächen auf Berührung reagieren. Die Nahaufnahmen
+bestätigen `DIS08070H V3.0`. Damit ist das zuvor beobachtete Touchproblem am
+Testgerät behoben. Die folgenden Diagnoseergebnisse stammen aus der Zeit
+vor dem erneuten Einsetzen des Kabels.
 
 - Der PCA9557 antwortet auf I2C-Adresse `0x18`.
 - An `0x5d` und `0x14` antwortet kein GT911, auch nach V3-Resetsequenz,
@@ -35,10 +42,8 @@ Stand: 28. November 2026, Firmware `0.5.1-7port.1`.
   und per Flash-Hash geprüft. Die ursprüngliche Demo ist sichtbar, laut
   Benutzer aber ebenfalls nicht per Touch bedienbar. Ihre serielle Ausgabe
   wiederholt die ungültigen Koordinaten `882 / 617`.
-- Ein Foto der tatsächlichen Platine bestätigt inzwischen die Aufschrift
-  `DIS08070H`. Die Revision und der Sitz des schmalen Touchkabels sind auf dem
-  Foto nicht sicher erkennbar. Versorgung und Steckverbindung bleiben offen.
-  Ein Hardwaredefekt ist damit nicht abschließend bewiesen.
+- Das erste Übersichtsbild zeigte `DIS08070H`; die Revision und der Sitz des
+  Touchkabels waren darauf noch nicht sicher erkennbar.
 - Neue Softwarekorrektur: Vor dem I2C-Start wird der native USB-D+-Pull-up auf
   GPIO20 explizit abgeschaltet. Ein [Hardwarebericht zum selben Board](https://github.com/esphome/devices.esphome.io/pull/1494/files)
   beschreibt, dass die sdkconfig-Einstellungen allein diesen Pull-up nicht

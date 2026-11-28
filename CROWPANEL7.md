@@ -10,11 +10,11 @@ Board-Treiber initialisiert RGB, GT911 und die Hintergrundbeleuchtung.
 Bei V3 wird der PCA9557 für den Touch-Reset erkannt; bei V2 entfällt dieser
 Schritt. Der optionale Drehgeber ist zunächst deaktiviert.
 
-**Aktueller Gerätetest:** RGB-Anzeige und PSRAM funktionieren. Der Touchcontroller
-des Testgeräts antwortet weder auf Adressabfragen noch auf Registerlesungen;
-auch die Original-Demo liefert keine bedienbaren Touchdaten. Die genaue
-Touchvariante und deren Verbindung sind noch zu prüfen. Der Port ist damit
-noch nicht als vollständig funktionsfähiger Trainer freigegeben.
+**Aktueller Gerätetest:** RGB-Anzeige und PSRAM funktionieren. Am DIS08070H V3.0
+wurde das Touchproblem durch erneutes Einsetzen des schmalen Touch-Flachbandkabels
+behoben. Der Benutzer bestätigt das ScopeBuddy-Menü und reagierende Schaltflächen.
+Die Signaltimings und alle 15 Lektionen sind noch am Gerät zu prüfen; eine
+vollständige Hardwarefreigabe als Trainer steht weiterhin aus.
 
 ## Anschlüsse
 
