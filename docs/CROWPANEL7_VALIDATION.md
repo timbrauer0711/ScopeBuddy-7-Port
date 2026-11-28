@@ -43,7 +43,11 @@ Stand: 28. November 2026, Firmware `0.5.1-7port.1`.
   GPIO20 explizit abgeschaltet. Ein [Hardwarebericht zum selben Board](https://github.com/esphome/devices.esphome.io/pull/1494/files)
   beschreibt, dass die sdkconfig-Einstellungen allein diesen Pull-up nicht
   zuverlässig abschalten. Der Bericht betrifft neuere IDF-Versionen; ob dies
-  das Problem mit unserem IDF 5.4.0 behebt, ist noch am Gerät zu prüfen.
+  das Problem mit unserem IDF 5.4.0 behebt, wurde anschließend am Gerät geprüft:
+  Der Build war erfolgreich, die Anwendung wurde über COM4 geschrieben und
+  ihr Flash-Hash bestätigt. Nach Neustart bleibt während einer achtsekündigen
+  seriellen Aufzeichnung `GT911 touch: ESP_ERR_NOT_FOUND` bestehen. Diese
+  Korrektur hat das Touchproblem des Testgeräts nicht behoben.
 
 Bei fehlendem Touch bleibt die Anzeige eingeschaltet und zeigt eine konkrete
 Fehlermeldung. Messaufgaben werden in diesem Zustand nicht gestartet.
