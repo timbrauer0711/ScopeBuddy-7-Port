@@ -124,7 +124,13 @@ esp_err_t gpio_wave_get_effective(uint32_t *frequency_hz, uint8_t *duty_percent)
     if (frequency_hz == NULL || duty_percent == NULL) return ESP_ERR_INVALID_ARG;
     uint32_t frequency = ledc_get_freq(WAVE_LEDC_MODE, WAVE_LEDC_TIMER);
     if (frequency == 0) return ESP_ERR_INVALID_STATE;
-    uint32_t duty = ledc_get_duty(WAVE_LEDC_MODE, WAVE_LEDC_CHANNEL);
+    /* ledc_get_duty() reads the active PWM cycle, not the pending setting.
+     * The UI calls here immediately after update_duty(), and alternating
+     * lessons also query a setting before the next cycle has elapsed.
+     * Reading that register can replace the new answer with the preceding
+     * duty. Derive the configured duty from the same quantized value we
+     * write instead. This is a configured value, not a pin measurement. */
+    uint32_t duty = (WAVE_DUTY_MAX * wave_duty_percent) / 100U;
     *frequency_hz = frequency;
     *duty_percent = (uint8_t)((duty * 100U + WAVE_DUTY_MAX / 2U) / WAVE_DUTY_MAX);
     return ESP_OK;

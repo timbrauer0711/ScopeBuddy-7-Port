@@ -1,6 +1,6 @@
 # CrowPanel 7 Port: Prüfstand
 
-Stand: 28. November 2026, Firmware `0.5.1-7port.1`.
+Stand: 30. November 2026, Firmware `0.5.1-7port.1`.
 
 ## Bestätigt
 
@@ -58,6 +58,27 @@ Bei fehlendem Touch bleibt die Anzeige eingeschaltet und zeigt eine konkrete
 Fehlermeldung. Messaufgaben werden in diesem Zustand nicht gestartet.
 
 ## Noch am Gerät zu prüfen
+
+Am 30. November meldete der Benutzer mit einem FNIRSI 2C23T an GPIO38
+bei Aufgabe 2 eine Abweichung: 25 % HIGH gemessen, 75 % als Lösung angezeigt.
+Eine weitere Abweichung wurde bei Aufgabe 4 gemeldet, während Aufgabe 3
+laut Benutzer passte. Die Verbindung blieb dabei unverändert.
+
+Die Codeprüfung ergab einen Fehler im PWM-Lösungswert: `ledc_get_duty()`
+liest den aktiven PWM-Zyklus, während neue Einstellungen erst mit dem
+nächsten Zyklus wirksam werden (siehe ESP-IDF 5.4.0, `driver/ledc.h`).
+Die unmittelbar nach dem Umschalten ausgeführte Abfrage konnte daher den
+vorherigen Tastgrad als neue Lösung übernehmen. Die Rückgabe wird jetzt
+aus der konfigurierten quantisierten Einstellung berechnet. Dies ist keine
+Messung am Ausgang. Die Korrektur ist noch am Oszilloskop zu bestätigen.
+Die angezeigte Aufgabennummer zählt neue Aufgaben innerhalb einer Lektion;
+aus den gemeldeten Nummern 2, 3 und 4 lässt sich kein anderer Signalweg
+ableiten. Wechselnde Abweichungen sind mit dem alten PWM-Rücklesewert
+vereinbar, aber noch kein abgeschlossener Hardware-Nachweis der Ursache.
+Der korrigierte CrowPanel7-Build war erfolgreich. Die Anwendung wurde über
+COM4 auf das Testgerät geschrieben, ihr Flash-Hash bestätigt und das Gerät
+neu gestartet. Der erneute Vergleich der angezeigten Lösung mit dem
+Oszilloskop steht aus.
 
 - Stabile RGB-Darstellung bei Kaltstart und Neustart.
 - Touch-Orientierung und Navigation, einschließlich aller vier Ecken.
